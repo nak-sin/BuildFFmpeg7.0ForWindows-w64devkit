@@ -25,8 +25,15 @@ AMF_ARCHIVE="AMF-${AMF_VERSION}.tar.gz"
 AMF_URL="https://github.com/GPUOpen-LibrariesAndSDKs/AMF/archive/refs/tags/v${AMF_VERSION}.tar.gz"
 AMF_SRC_DIR="AMF-${AMF_VERSION}"
 
-# スクリプトのあるディレクトリを BUILD_ROOT とする
-BUILD_ROOT="$(cd "$(dirname "$0")" && pwd)"
+# BUILD_ROOT を決定する
+# build.bat から呼び出された場合は FFMPEG_BUILD_ROOT 環境変数を使用する
+# (w64devkit の busybox bash では $0 が bash 自身のパスになるため)
+# 直接 bash で実行する場合は $0 から取得する
+if [ -n "${FFMPEG_BUILD_ROOT:-}" ]; then
+    BUILD_ROOT="${FFMPEG_BUILD_ROOT}"
+else
+    BUILD_ROOT="$(cd "$(dirname "$0")" && pwd)"
+fi
 DEPS_DIR="${BUILD_ROOT}/deps"
 OUTPUT_DIR="${BUILD_ROOT}/output"
 
@@ -81,14 +88,13 @@ if [ ! -d "${NV_HEADERS_SRC_DIR}" ]; then
 fi
 
 # ヘッダーを deps に手動コピー (install コマンド依存を回避)
-# ディレクトリが空の場合も再コピーする
-NV_HEADER_COUNT=$(ls "${DEPS_DIR}/include/ffnvcodec/"*.h 2>/dev/null | wc -l)
-if [ "${NV_HEADER_COUNT}" -eq 0 ]; then
+# ディレクトリ存在でチェック (ls *.h は set -euo pipefail 環境でディレクトリ未存在時に失敗するため使用しない)
+if [ ! -d "${DEPS_DIR}/include/ffnvcodec" ]; then
     mkdir -p "${DEPS_DIR}/include/ffnvcodec"
     cp "${NV_HEADERS_SRC_DIR}/include/ffnvcodec/"*.h "${DEPS_DIR}/include/ffnvcodec/"
     echo "  NVIDIA nv-codec-headers → deps/include/ffnvcodec/"
 else
-    echo "  既存: deps/include/ffnvcodec/ (${NV_HEADER_COUNT} headers)"
+    echo "  既存: deps/include/ffnvcodec/"
 fi
 
 # pkgconfig ファイルを生成 (常に上書き)
