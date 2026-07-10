@@ -1,0 +1,5 @@
+# bash が実行するスクリプトは必ず LF (CRLF だと $'\r' エラーで動かない)
+*.sh text eol=lf
+
+# Windows バッチファイルは CRLF
+*.bat text eol=crlf
