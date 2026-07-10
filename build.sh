@@ -37,6 +37,15 @@ fi
 DEPS_DIR="${BUILD_ROOT}/deps"
 OUTPUT_DIR="${BUILD_ROOT}/output"
 
+# FFmpeg の configure はスペースを含むパスに対応していない
+case "${BUILD_ROOT}" in
+    *" "*)
+        echo "[ERROR] ビルドフォルダのパスにスペースが含まれています: ${BUILD_ROOT}"
+        echo "        スペースを含まないパスにフォルダを移動してください。"
+        exit 1
+        ;;
+esac
+
 echo "============================================"
 echo "  FFmpeg ${FFMPEG_VERSION} Windows Build"
 echo "  License  : LGPL 2.1 or later"
@@ -211,10 +220,13 @@ echo "  ビルド完了！"
 echo ""
 echo "  生成された DLL (output/bin/):"
 for dll in "${OUTPUT_DIR}/bin/"*.dll; do
-    echo "    $(basename "${dll}")"
+    if [ -e "${dll}" ]; then
+        echo "    $(basename "${dll}")"
+    fi
 done
 echo ""
 echo "  有効な HW アクセラレーション:"
+# grep が 1 件もマッチしないと pipefail でスクリプト全体が失敗扱いになるため || true を付ける
 grep -E "^CONFIG_(NVENC|NVDEC|CUVID|CUDA|AMF|D3D11VA|DXVA2)=yes" ffbuild/config.mak \
     | sed 's/CONFIG_//; s/=yes//' \
     | while read -r f; do
@@ -227,7 +239,7 @@ grep -E "^CONFIG_(NVENC|NVDEC|CUVID|CUDA|AMF|D3D11VA|DXVA2)=yes" ffbuild/config.
             D3D11VA) echo "    D3D11VA       : Intel/AMD/NVIDIA ハードウェアデコード" ;;
             DXVA2)   echo "    DXVA2         : Intel/AMD/NVIDIA ハードウェアデコード (legacy)" ;;
         esac
-    done
+    done || true
 echo ""
 echo "  FFmpeg.AutoGen での使用例:"
 echo "    // NVIDIA エンコード"
